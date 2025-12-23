@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SEO Audit Pro</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Remix Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="ri-radar-fill"></i>
+                <span>AuditPro</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active">
+                    <i class="ri-dashboard-line"></i>
+                    <span>Overview</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ri-global-line"></i>
+                    <span>Projects</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ri-file-list-3-line"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ri-tools-line"></i>
+                    <span>Audit Tools</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="ri-settings-4-line"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="index.html" class="nav-item logout">
+                    <i class="ri-logout-box-line"></i>
+                    <span>Log Out</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h1>Dashboard</h1>
+                    <p class="breadcrumbs">Home / Dashboard</p>
+                </div>
+
+                <div class="header-right">
+                    <div class="search-bar">
+                        <i class="ri-search-line"></i>
+                        <input type="text" placeholder="Search audits...">
+                    </div>
+                    <div class="icon-btn">
+                        <i class="ri-notification-3-line"></i>
+                        <span class="badge">3</span>
+                    </div>
+                    <div class="user-profile">
+                        <img src="https://ui-avatars.com/api/?name=John+Doe&background=0D8ABC&color=fff" alt="User">
+                        <div class="user-info">
+                            <span class="name">John Doe</span>
+                            <span class="role">Admin</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Audit Overview Cards -->
+            <section class="stats-grid">
+                <!-- Health Score -->
+                <div class="card health-card">
+                    <div class="card-header">
+                        <h3>Site Health Score</h3>
+                        <i class="ri-pulse-line icon-box"></i>
+                    </div>
+                    <div class="card-body">
+                        <div class="circular-progress">
+                            <svg>
+                                <circle cx="70" cy="70" r="70"></circle>
+                                <circle cx="70" cy="70" r="70" id="progress"></circle>
+                            </svg>
+                            <div class="percentage">
+                                85%
+                            </div>
+                        </div>
+                        <p class="trend positive"><i class="ri-arrow-up-line"></i> +5% from last week</p>
+                    </div>
+                </div>
+
+                <!-- Issues Summary -->
+                <div class="card issues-card">
+                    <div class="card-header">
+                        <h3>Issues Found</h3>
+                        <div class="icon-box warning"><i class="ri-alert-line"></i></div>
+                    </div>
+                    <div class="issues-list">
+                        <div class="issue-item critical">
+                            <span class="issue-count">12</span>
+                            <span class="issue-label">Critical Errors</span>
+                        </div>
+                        <div class="issue-item warning">
+                            <span class="issue-count">45</span>
+                            <span class="issue-label">Warnings</span>
+                        </div>
+                        <div class="issue-item notice">
+                            <span class="issue-count">28</span>
+                            <span class="issue-label">Notices</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pages Crawled -->
+                <div class="card metric-card">
+                    <div class="card-header">
+                        <h3>Pages Crawled</h3>
+                        <i class="ri-pages-line icon-box"></i>
+                    </div>
+                    <div class="metric-value">1,248</div>
+                    <div class="metric-sub">
+                        <span><i class="ri-check-double-line"></i> 1,200 Indexed</span>
+                        <span><i class="ri-close-circle-line"></i> 48 Excluded</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEO Performance & Recent Audits -->
+            <section class="content-grid">
+                <!-- Recent Audits Table -->
+                <div class="card table-card">
+                    <div class="card-header">
+                        <h3>Recent Audits</h3>
+                        <button class="btn-primary-sm">Start New Audit</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>URL</th>
+                                    <th>Last Scan</th>
+                                    <th>Health</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>E-Commerce Store</td>
+                                    <td class="url">shop.example.com</td>
+                                    <td>2 hrs ago</td>
+                                    <td><span class="score score-high">92</span></td>
+                                    <td><span class="status status-completed">Completed</span></td>
+                                    <td><button class="btn-icon"><i class="ri-more-2-fill"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Corporate Blog</td>
+                                    <td class="url">blog.company.com</td>
+                                    <td>5 hrs ago</td>
+                                    <td><span class="score score-med">78</span></td>
+                                    <td><span class="status status-completed">Completed</span></td>
+                                    <td><button class="btn-icon"><i class="ri-more-2-fill"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Landing Page V2</td>
+                                    <td class="url">promo.newproduct.com</td>
+                                    <td>1 day ago</td>
+                                    <td><span class="score score-low">45</span></td>
+                                    <td><span class="status status-issues">Critical Issues</span></td>
+                                    <td><button class="btn-icon"><i class="ri-more-2-fill"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Main Portal</td>
+                                    <td class="url">portal.service.io</td>
+                                    <td>Just now</td>
+                                    <td>-</td>
+                                    <td><span class="status status-running">Running...</span></td>
+                                    <td><button class="btn-icon"><i class="ri-more-2-fill"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Reuse simple script for sidebar or simple interactions if needed, else separate -->
+    <script>
+        // Simple active state toggle for demo
+        const navItems = document.querySelectorAll('.nav-item');
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (!item.classList.contains('logout')) {
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    item.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
