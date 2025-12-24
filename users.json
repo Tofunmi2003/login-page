@@ -1,0 +1,23 @@
+[
+  {
+    "id": "1766527886494",
+    "email": "debug2@test.com",
+    "password": "$2b$10$wgdSXddSsI/CJCwTPwgqIOmDqdiKirW.LbikAW4RJ..RN7ZrhjZM2",
+    "displayName": "debug2",
+    "provider": "local"
+  },
+  {
+    "id": "1766528015706",
+    "email": "tohfie2003@gmail.com",
+    "password": "$2b$10$h1aiNUAecDPIyMHNimcWrecqcZN7CHXbYDUhHOEYG1hGNYOOvjBA2",
+    "displayName": "tohfie2003",
+    "provider": "local"
+  },
+  {
+    "id": "1766528808147",
+    "email": "onyekatofunmi@gmail.com",
+    "password": "$2b$10$XngoEMNoFVXhbFZj1BhKZOtVmW5Fisj9f/r1kgyCvuf90Bq71pFWu",
+    "displayName": "onyekatofunmi",
+    "provider": "local"
+  }
+]

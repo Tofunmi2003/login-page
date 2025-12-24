@@ -1,0 +1,140 @@
+[
+  {
+    "id": "1766534070433",
+    "userId": "1766528015706",
+    "url": "https://www.virtueasepro.com",
+    "timestamp": "2025-12-23T23:54:30.433Z",
+    "score": 25,
+    "vulnerabilities": [
+      {
+        "level": "Mid",
+        "category": "Security",
+        "message": "Missing \"Strict-Transport-Security\" header. Site is vulnerable to downgrade attacks.",
+        "affected": "Headers"
+      },
+      {
+        "level": "Mid",
+        "category": "Security",
+        "message": "Missing \"Content-Security-Policy\" header. Vulnerable to Cross-Site Scripting (XSS).",
+        "affected": "Headers"
+      },
+      {
+        "level": "Mid",
+        "category": "Security",
+        "message": "Missing \"X-Frame-Options\" header. Vulnerable to Clickjacking.",
+        "affected": "Headers"
+      },
+      {
+        "level": "Low",
+        "category": "Security",
+        "message": "Missing \"X-Content-Type-Options\". Browser may incorrectly guess file types.",
+        "affected": "Headers"
+      },
+      {
+        "level": "Low",
+        "category": "Security",
+        "message": "Server header exposes technology: \"LiteSpeed\".",
+        "affected": "Headers"
+      },
+      {
+        "level": "High",
+        "category": "SEO",
+        "message": "Missing <h1> tag. Search engines need this to understand the main topic.",
+        "affected": "<body>"
+      },
+      {
+        "level": "Low",
+        "category": "SEO",
+        "message": "4 images are missing \"alt\" text. Hurts Accessibility and Image SEO.",
+        "affected": "Images"
+      },
+      {
+        "level": "Low",
+        "category": "SEO",
+        "message": "26 links have empty or invalid destinations.",
+        "affected": "Links"
+      },
+      {
+        "level": "Mid",
+        "category": "SEO",
+        "message": "Missing Structured Data (Schema.org). No Rich Snippets for this page.",
+        "affected": "<head>"
+      }
+    ],
+    "meta": {
+      "title": "Creative Digital Growth Partner & SEO Agency | Virtuease",
+      "server": "LiteSpeed",
+      "loadTime": "5598ms",
+      "wordCount": 622
+    }
+  },
+  {
+    "id": "1766534843356",
+    "userId": "1766528808147",
+    "url": "https://www.virtueasepro.com",
+    "timestamp": "2025-12-24T00:07:23.356Z",
+    "score": 25,
+    "vulnerabilities": [
+      {
+        "level": "Mid",
+        "category": "Security",
+        "message": "Missing \"Strict-Transport-Security\" header. Site is vulnerable to downgrade attacks.",
+        "affected": "Headers"
+      },
+      {
+        "level": "Mid",
+        "category": "Security",
+        "message": "Missing \"Content-Security-Policy\" header. Vulnerable to Cross-Site Scripting (XSS).",
+        "affected": "Headers"
+      },
+      {
+        "level": "Mid",
+        "category": "Security",
+        "message": "Missing \"X-Frame-Options\" header. Vulnerable to Clickjacking.",
+        "affected": "Headers"
+      },
+      {
+        "level": "Low",
+        "category": "Security",
+        "message": "Missing \"X-Content-Type-Options\". Browser may incorrectly guess file types.",
+        "affected": "Headers"
+      },
+      {
+        "level": "Low",
+        "category": "Security",
+        "message": "Server header exposes technology: \"LiteSpeed\".",
+        "affected": "Headers"
+      },
+      {
+        "level": "High",
+        "category": "SEO",
+        "message": "Missing <h1> tag. Search engines need this to understand the main topic.",
+        "affected": "<body>"
+      },
+      {
+        "level": "Low",
+        "category": "SEO",
+        "message": "4 images are missing \"alt\" text. Hurts Accessibility and Image SEO.",
+        "affected": "Images"
+      },
+      {
+        "level": "Low",
+        "category": "SEO",
+        "message": "26 links have empty or invalid destinations.",
+        "affected": "Links"
+      },
+      {
+        "level": "Mid",
+        "category": "SEO",
+        "message": "Missing Structured Data (Schema.org). No Rich Snippets for this page.",
+        "affected": "<head>"
+      }
+    ],
+    "meta": {
+      "title": "Creative Digital Growth Partner & SEO Agency | Virtuease",
+      "server": "LiteSpeed",
+      "loadTime": "5969ms",
+      "wordCount": 622
+    }
+  }
+]

@@ -17,6 +17,12 @@
 
 <body>
 
+    <!-- Theme Toggle -->
+    <div class="theme-toggle" id="theme-btn"
+        style="position: absolute; top: 20px; right: 20px; z-index: 100; cursor: pointer; color: var(--text-color); font-size: 1.5rem; background: var(--glass-bg); padding: 10px; border-radius: 50%; backdrop-filter: blur(5px); border: 1px solid var(--glass-border); transition: var(--transition);">
+        <i class="ri-moon-fill"></i>
+    </div>
+
     <section class="login-section">
         <!-- Floating Shapes for Background Effect -->
         <div class="shape shape-1"></div>
@@ -29,7 +35,8 @@
                 <p>Please enter your details to sign in.</p>
             </div>
 
-            <form action="#" class="login-form">
+            <!-- Login Form -->
+            <form id="login-form" class="login-form active-form">
                 <div class="input-group">
                     <i class="ri-mail-line input-icon"></i>
                     <input type="email" id="email" required placeholder=" " autocomplete="off">
@@ -40,7 +47,7 @@
                     <i class="ri-lock-2-line input-icon"></i>
                     <input type="password" id="password" required placeholder=" " autocomplete="off">
                     <label for="password">Password</label>
-                    <i class="ri-eye-off-line toggle-password"></i>
+                    <i class="ri-eye-off-line toggle-password" data-target="password"></i>
                 </div>
 
                 <div class="form-actions">
@@ -57,13 +64,40 @@
                 </button>
             </form>
 
+            <!-- Signup Form (Hidden by default) -->
+            <form id="signup-form" class="login-form" style="display: none;">
+                <div class="input-group">
+                    <i class="ri-mail-line input-icon"></i>
+                    <input type="email" id="signup-email" required placeholder=" " autocomplete="off">
+                    <label for="signup-email">Email Address</label>
+                </div>
+
+                <div class="input-group">
+                    <i class="ri-lock-2-line input-icon"></i>
+                    <input type="password" id="signup-password" required placeholder=" " autocomplete="off">
+                    <label for="signup-password">Create Password</label>
+                    <i class="ri-eye-off-line toggle-password" data-target="signup-password"></i>
+                </div>
+
+                <div class="input-group">
+                    <i class="ri-lock-2-line input-icon"></i>
+                    <input type="password" id="confirm-password" required placeholder=" " autocomplete="off">
+                    <label for="confirm-password">Confirm Password</label>
+                </div>
+
+                <button type="submit" class="login-btn">
+                    <span>create Account</span>
+                    <i class="ri-user-add-line"></i>
+                </button>
+            </form>
+
             <div class="login-footer">
-                <p>Don't have an account? <a href="#">Sign up</a></p>
+                <p id="toggle-text">Don't have an account? <a href="#" id="toggle-form">Sign up</a></p>
 
                 <div class="social-login">
                     <p>Or continue with</p>
                     <div class="social-icons">
-                        <a href="#" class="social-icon google"><i class="ri-google-fill"></i></a>
+                        <a href="/auth/google" class="social-icon google"><i class="ri-google-fill"></i></a>
                         <a href="#" class="social-icon apple"><i class="ri-apple-fill"></i></a>
                         <a href="#" class="social-icon facebook"><i class="ri-facebook-fill"></i></a>
                     </div>
@@ -71,6 +105,18 @@
             </div>
         </div>
     </section>
+
+    <!-- Welcome Popup -->
+    <div id="welcome-popup" class="popup-overlay" style="display: none;">
+        <div class="popup-card">
+            <div class="popup-icon">
+                <i class="ri-rocket-2-fill"></i>
+            </div>
+            <h2>Welcome Onboard!!</h2>
+            <p>Your journey starts now.</p>
+            <div class="popup-loader"></div>
+        </div>
+    </div>
 
     <script src="script.js"></script>
 </body>
