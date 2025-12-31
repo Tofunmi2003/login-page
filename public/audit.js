@@ -55,84 +55,176 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function updateDashboard(data) {
+        console.log('Updating dashboard with data:', data); // Debugging
+
         // 1. Update Score
-        const score = data.score;
-        scoreDisplay.textContent = score + '%';
+        try {
+            const score = data.score;
+            if (scoreDisplay) scoreDisplay.textContent = score + '%';
 
-        // Circular Progress calculation (440 is roughly circumference of r=70)
-        // Offset = Total - (Total * percentage / 100)
-        const circumference = 440;
-        const offset = circumference - (circumference * score / 100);
-        progressCircle.style.strokeDasharray = circumference;
-        progressCircle.style.strokeDashoffset = offset;
+            // Circular Progress calculation
+            const circumference = 440;
+            const offset = circumference - (circumference * score / 100);
+            if (progressCircle) {
+                progressCircle.style.strokeDasharray = circumference;
 
-        // Color coding
-        if (score >= 80) {
-            progressCircle.style.stroke = '#2ecc71'; // Green
-            scoreMessage.textContent = 'Excellent! Your site is healthy.';
-            scoreMessage.className = 'trend positive';
-        } else if (score >= 50) {
-            progressCircle.style.stroke = '#f1c40f'; // Yellow
-            scoreMessage.textContent = 'Good start, but needs improvement.';
-            scoreMessage.className = 'trend warning';
-        } else {
-            progressCircle.style.stroke = '#e74c3c'; // Red
-            scoreMessage.textContent = 'Critical issues found!';
-            scoreMessage.className = 'trend negative';
-        }
+                // Force Reflow Technique
+                progressCircle.style.transition = 'none';
+                progressCircle.style.strokeDashoffset = circumference;
+                void progressCircle.offsetHeight; // Trigger reflow
+                progressCircle.style.transition = 'stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1)';
+                progressCircle.style.strokeDashoffset = offset;
+
+                // Color coding
+                if (score >= 80) {
+                    progressCircle.style.stroke = '#2ecc71';
+                    if (scoreMessage) {
+                        scoreMessage.textContent = 'Excellent! Your site is healthy.';
+                        scoreMessage.className = 'trend positive';
+                    }
+                } else if (score >= 50) {
+                    progressCircle.style.stroke = '#f1c40f';
+                    if (scoreMessage) {
+                        scoreMessage.textContent = 'Good start, but needs improvement.';
+                        scoreMessage.className = 'trend warning';
+                    }
+                } else {
+                    progressCircle.style.stroke = '#e74c3c';
+                    if (scoreMessage) {
+                        scoreMessage.textContent = 'Critical issues found!';
+                        scoreMessage.className = 'trend negative';
+                    }
+                }
+            }
+        } catch (e) { console.error('Error updating score:', e); }
 
         // 2. Update Issues List (Vulnerabilities)
-        issuesList.innerHTML = '';
-        if (data.vulnerabilities.length === 0) {
-            issuesList.innerHTML = '<div class="issue-item" style="border-left-color: #2ecc71;"><span class="issue-label" style="color: #2ecc71;">No vulnerabilities found! Clean scan.</span></div>';
-        } else {
-            // Sort by severity (High -> Mid -> Low)
-            const severityOrder = { 'High': 0, 'Mid': 1, 'Low': 2 };
-            data.vulnerabilities.sort((a, b) => severityOrder[a.level] - severityOrder[b.level]);
+        try {
+            if (issuesList) {
+                issuesList.innerHTML = '';
+                if (!data.vulnerabilities || data.vulnerabilities.length === 0) {
+                    issuesList.innerHTML = '<div class="issue-item" style="border-left-color: #2ecc71;"><span class="issue-label" style="color: #2ecc71;">No vulnerabilities found! Clean scan.</span></div>';
+                } else {
+                    const severityOrder = { 'High': 0, 'Mid': 1, 'Low': 2 };
+                    data.vulnerabilities.sort((a, b) => (severityOrder[a.level] || 2) - (severityOrder[b.level] || 2));
 
-            data.vulnerabilities.forEach(issue => {
-                const item = document.createElement('div');
+                    data.vulnerabilities.forEach(issue => {
+                        const item = document.createElement('div');
+                        let colorClass = 'notice';
+                        let badgeClass = 'low';
 
-                // Color mapping
-                let colorClass = 'notice'; // Low (Blue)
-                let colorHex = '#3498db';
-                if (issue.level === 'High') { colorClass = 'critical'; colorHex = '#e74c3c'; }
-                if (issue.level === 'Mid') { colorClass = 'warning'; colorHex = '#f1c40f'; }
+                        if (issue.level === 'High') { colorClass = 'critical'; badgeClass = 'high'; }
+                        if (issue.level === 'Mid') { colorClass = 'warning'; badgeClass = 'mid'; }
 
-                item.className = `issue-item ${colorClass}`;
-                item.style.display = 'flex';
-                item.style.flexDirection = 'column';
-                item.style.alignItems = 'flex-start';
-                item.innerHTML = `
-                    <div style="display: flex; align-items: center; width: 100%; justify-content: space-between; margin-bottom: 5px;">
-                        <span style="font-weight: bold; font-size: 0.8rem; background: ${colorHex}22; color: ${colorHex}; padding: 2px 8px; border-radius: 4px;">
-                            ${issue.level.toUpperCase()} | ${issue.category}
-                        </span>
-                        <span style="font-size: 0.75rem; color: #888;">${issue.affected}</span>
-                    </div>
-                    <span class="issue-label" style="font-size: 0.9rem;">${issue.message}</span>
-                `;
-                issuesList.appendChild(item);
-            });
-        }
+                        item.className = `issue-item ${colorClass}`;
+
+                        item.innerHTML = `
+                            <div class="issue-header">
+                                <span class="issue-badge ${badgeClass}">${(issue.level || 'INFO')} | ${issue.category || 'General'}</span>
+                                <span class="issue-affected">${issue.affected || 'Site'}</span>
+                            </div>
+                            <div class="issue-message">${issue.message}</div>
+                        `;
+                        issuesList.appendChild(item);
+                    });
+                }
+            }
+        } catch (e) { console.error('Error updating issues:', e); }
 
         // 3. Update Details (Summary)
-        auditDetails.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
-                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">
-                    <span style="color: #888;">Target</span>
-                    <span style="color: #fff; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${data.url}">${data.url}</span>
-                </div>
-                <!-- ... -->
-            </div>
-        `;
+        try {
+            if (auditDetails && data.meta) {
+                auditDetails.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">
+                            <span style="color: #888;">Target</span>
+                            <span style="color: #fff; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${data.url}">${data.url}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px;">
+                            <span style="color: #888;">Load Time</span>
+                            <span style="color: #fff;">${data.meta.loadTime || 'N/A'}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #888;">Server</span>
+                            <span style="color: #fff;">${data.meta.server || 'Unknown'}</span>
+                        </div>
+                    </div>
+                `;
+            }
+        } catch (e) { console.error('Error updating details:', e); }
 
-        // REFRESH DASHBOARD DATA (New)
-        if (typeof fetchData === 'function') fetchData();
-        // Or if fetchData is not global, reload page or trigger event.
-        // Since dashboard.js loads after audit.js, we might not have access to fetchData if it's not global.
-        // Let's reload to be safe or just let the user see it next time.
-        // BETTER: Dispatch event
+        // 4. Update Crawl Card (New)
+        try {
+            const crawlCard = document.getElementById('crawl-card');
+            const robotStatus = document.getElementById('robot-status');
+            const sitemapStatus = document.getElementById('sitemap-status');
+            const depthMetric = document.getElementById('depth-metric');
+            const noindexMetric = document.getElementById('noindex-metric');
+            const crawlWarnings = document.getElementById('crawl-warnings');
+
+            if (crawlCard && data.meta && data.meta.crawl) {
+                crawlCard.style.display = 'block';
+                const c = data.meta.crawl;
+
+                // Google Index (New)
+                const googleIndexStatus = document.getElementById('google-index-status');
+                if (googleIndexStatus && c.googleIndex) {
+                    googleIndexStatus.textContent = c.googleIndex.status;
+                    let cls = 'status-indicator ';
+                    if (c.googleIndex.status === 'Indexed') cls += 'status-good';
+                    else if (c.googleIndex.status === 'Not Indexed') cls += 'status-bad';
+                    else if (c.googleIndex.status === 'Not Configured') cls += 'status-unknown'; // CSS needed for this?
+                    else cls += 'status-bad'; // Error
+
+                    googleIndexStatus.className = cls;
+                    googleIndexStatus.title = c.googleIndex.details; // Tooltip
+                }
+
+                if (robotStatus && c.robots) {
+                    robotStatus.textContent = c.robots.status;
+                    robotStatus.className = 'status-indicator ' + (c.robots.status === 'Found' && c.robots.allowed ? 'status-good' : 'status-bad');
+                    if (c.robots.status === 'Found' && !c.robots.allowed) robotStatus.textContent = 'Blocking Root';
+                }
+
+                if (sitemapStatus && c.sitemap) {
+                    sitemapStatus.textContent = c.sitemap.status;
+                    sitemapStatus.className = 'status-indicator ' + (c.sitemap.status === 'Found' ? 'status-good' : 'status-bad');
+                }
+
+                if (depthMetric && c.crawl) {
+                    depthMetric.textContent = c.crawl.largeDepthPages ? c.crawl.largeDepthPages.length : 0;
+                    depthMetric.className = 'status-metric ' + (c.crawl.largeDepthPages && c.crawl.largeDepthPages.length > 0 ? 'metric-bad' : 'metric-good');
+                }
+
+                if (noindexMetric && c.crawl) {
+                    noindexMetric.textContent = c.crawl.noIndexPages ? c.crawl.noIndexPages.length : 0;
+                    noindexMetric.className = 'status-metric ' + (c.crawl.noIndexPages && c.crawl.noIndexPages.length > 0 ? 'metric-bad' : 'metric-good');
+                }
+
+                // Warnings
+                if (crawlWarnings && c.crawl) {
+                    crawlWarnings.innerHTML = '';
+                    if (c.crawl.blockedPages && c.crawl.blockedPages.length > 0) {
+                        const w = document.createElement('div');
+                        w.style.color = '#e74c3c';
+                        w.style.fontSize = '0.85rem';
+                        w.innerHTML = `&bull; ${c.crawl.blockedPages.length} blocked/error pages found.`;
+                        crawlWarnings.appendChild(w);
+                    }
+                    if (c.crawl.paramUrls && c.crawl.paramUrls.length > 3) {
+                        const w = document.createElement('div');
+                        w.style.color = '#f1c40f';
+                        w.style.fontSize = '0.85rem';
+                        w.innerHTML = `&bull; High number of parameter URLs (${c.crawl.paramUrls.length}).`;
+                        crawlWarnings.appendChild(w);
+                    }
+                }
+            } else if (crawlCard) {
+                crawlCard.style.display = 'none';
+            }
+        } catch (e) { console.error('Error updating crawl card:', e); }
+
+        // REFRESH DASHBOARD DATA
         window.dispatchEvent(new Event('auditCompleted'));
     }
 });

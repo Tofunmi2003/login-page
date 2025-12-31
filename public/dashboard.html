@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - SEO Audit Pro</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,8 +30,11 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="logo">
-                <i class="ri-radar-fill"></i>
-                <span>AuditPro</span>
+                <a href="dashboard.html"
+                    style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 12px;">
+                    <i class="ri-radar-fill"></i>
+                    <span>AuditPro</span>
+                </a>
             </div>
 
             <nav class="sidebar-nav">
@@ -65,8 +69,11 @@
             <!-- Header -->
             <header class="top-header">
                 <div class="header-left">
+                    <button class="icon-btn" id="mobile-menu-btn"
+                        style="color: var(--text-main); margin-right: 15px; display: none;">
+                        <i class="ri-menu-line"></i>
+                    </button>
                     <h1>Dashboard</h1>
-                    <p class="breadcrumbs">Home / Dashboard</p>
                 </div>
 
                 <div class="header-right">
@@ -76,6 +83,7 @@
                         <button id="audit-btn" class="btn-primary-sm"
                             style="margin-left: 10px; border-radius: 8px;">Audit</button>
                     </div>
+                    <button class="btn-trial">Start Free Trial</button>
                     <div class="icon-btn" id="theme-btn">
                         <i class="ri-moon-fill"></i>
                     </div>
@@ -141,28 +149,16 @@
                             <h3>Site Health Score</h3>
                             <i class="ri-pulse-line icon-box"></i>
                         </div>
-                        <div class="card-body">
-                            <div class="circular-progress">
-                                <svg>
-                                    <circle cx="70" cy="70" r="70"></circle>
-                                    <circle cx="70" cy="70" r="70" id="progress" style="stroke-dashoffset: 440;">
-                                    </circle>
+                        <div class="card-body-centered">
+                            <div class="progress-ring-container">
+                                <svg class="progress-ring" width="120" height="120">
+                                    <circle class="progress-ring__bg" stroke="rgba(255,255,255,0.1)" stroke-width="8"
+                                        fill="transparent" r="52" cx="60" cy="60" />
+                                    <circle class="progress-ring__circle" stroke="var(--accent-color)" stroke-width="8"
+                                        fill="transparent" r="52" cx="60" cy="60" />
                                 </svg>
-                                <div class="percentage" id="score-display">0%</div>
+                                <div class="progress-text" id="score-display">0%</div>
                             </div>
-                            <p class="trend positive" id="score-message">Run an audit to see score</p>
-                        </div>
-                    </div>
-
-                    <!-- Issues Summary -->
-                    <div class="card issues-card">
-                        <div class="card-header">
-                            <h3>Detected Vulnerabilities</h3>
-                            <div class="icon-box warning"><i class="ri-shield-keyh-line"></i></div>
-                        </div>
-                        <div class="issues-list" id="issues-list">
-                            <!-- Dynamic Issues will go here -->
-                            <div style="text-align: center; color: #888; padding: 10px;">Ready to scan.</div>
                         </div>
                     </div>
 
@@ -172,9 +168,63 @@
                             <h3>Scan Summary</h3>
                             <i class="ri-file-list-3-line icon-box"></i>
                         </div>
-                        <div class="metric-sub" id="audit-details">
-                            <!-- Dynamic Details -->
-                            <div style="text-align: center; color: #888; padding: 20px;">Waiting for URL...</div>
+                        <div class="card-body-centered" id="audit-details">
+                            <div style="text-align: center; color: var(--text-muted);">Waiting for URL...</div>
+                        </div>
+                    </div>
+
+                    <!-- Issues Summary -->
+                    <div class="card issues-card">
+                        <div class="card-header">
+                            <h3>Detected Vulnerabilities</h3>
+                            <div class="icon-box warning"><i class="ri-shield-keyh-line"></i></div>
+                        </div>
+                        <div class="card-body-centered" id="issues-list">
+                            <div style="text-align: center; color: var(--text-muted);">Ready to scan.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Indexing & Crawlability Section -->
+                <section class="crawl-grid" style="margin-bottom: 30px;">
+                    <div class="card" id="crawl-card" style="display: none;">
+                        <div class="card-header">
+                            <h3>Indexing & Crawlability</h3>
+                            <i class="ri-spider-line icon-box"></i>
+                        </div>
+                        <div class="card-body" style="padding: 20px;">
+                            <div
+                                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                                <!-- Google Index -->
+                                <div class="crawl-item">
+                                    <span style="color: var(--text-muted); font-size: 0.9rem;">Google Index</span>
+                                    <div class="status-indicator" id="google-index-status">Checking...</div>
+                                </div>
+                                <!-- Robots -->
+                                <div class="crawl-item">
+                                    <span style="color: var(--text-muted); font-size: 0.9rem;">Robots.txt</span>
+                                    <div class="status-indicator" id="robot-status">Checking...</div>
+                                </div>
+                                <!-- Sitemap -->
+                                <div class="crawl-item">
+                                    <span style="color: var(--text-muted); font-size: 0.9rem;">XML Sitemap</span>
+                                    <div class="status-indicator" id="sitemap-status">Checking...</div>
+                                </div>
+                                <!-- Depth -->
+                                <div class="crawl-item">
+                                    <span style="color: var(--text-muted); font-size: 0.9rem;">Crawl Depth Issues</span>
+                                    <div class="status-metric" id="depth-metric">0</div>
+                                </div>
+                                <!-- NoIndex -->
+                                <div class="crawl-item">
+                                    <span style="color: var(--text-muted); font-size: 0.9rem;">NoIndex Pages</span>
+                                    <div class="status-metric" id="noindex-metric">0</div>
+                                </div>
+                            </div>
+                            <div id="crawl-warnings"
+                                style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 10px;">
+                                <!-- Warnings list -->
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -185,8 +235,7 @@
                     <div class="card table-card">
                         <div class="card-header">
                             <h3>Recent Audits</h3>
-                            <button class="btn-primary-sm"
-                                onclick="document.getElementById('audit-url-input').focus()">Start New Audit</button>
+
                         </div>
                         <div class="table-responsive">
                             <table>
@@ -291,7 +340,8 @@
                                         placeholder="********">
                                 </div>
                                 <button type="submit" class="btn-primary-sm"
-                                    style="margin-top: 20px; width: 100%;">Change Password</button>
+                                    style="margin-top: 20px; width: 100%;">Change
+                                    Password</button>
                             </form>
                         </div>
                     </div>

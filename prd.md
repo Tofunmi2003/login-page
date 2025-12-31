@@ -16,6 +16,7 @@ Authentication System with modern glassmorphism UI, supporting both Google OAuth
 | **Dashboard Protection** | ✅ Completed | Middleware to protect `/dashboard.html`. |
 | **User Profile API** | ✅ Completed | `/api/user` endpoint created. |
 | **Logout Functionality** | ✅ Completed | Implementation verified. |
+| **Report Deletion** | ✅ Completed | Kebab menu added to Reports page & Overview. |
 
 ## Next Steps (Immediate)
 1.  **Implement Local Authentication**:

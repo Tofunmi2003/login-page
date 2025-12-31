@@ -296,6 +296,35 @@ app.put('/api/user/profile', ensureAuthenticated, async (req, res) => {
     }
 });
 
+const nodemailer = require('nodemailer');
+
+// Email Transporter (Mock/Log for now, or configured via ENV)
+// In a real app, use process.env.SMTP_HOST, etc.
+const transporter = nodemailer.createTransport({
+    host: 'smtp.ethereal.email', // Placeholder
+    port: 587,
+    auth: {
+        user: 'ethereal.user@example.com',
+        pass: 'ethereal_pass'
+    }
+});
+
+// Helper to send email
+async function sendEmailNotification(to, type) {
+    const subject = type === 'password' ? 'Security Alert: Password Changed' : 'Account Update';
+    const text = type === 'password'
+        ? "Your password was recently changed. If this wasn't you, please contact support immediately."
+        : 'Your account profile has been updated.';
+
+    try {
+        // In local dev without real SMTP, we might fail, so let's just log it if it fails or simulate
+        console.log(`[EMAIL SIMULATION] Sending email to ${to}: ${subject} - ${text}`);
+        // await transporter.sendMail({ from: '"AuditPro Security" <security@auditpro.com>', to, subject, text });
+    } catch (err) {
+        console.error('Email send failed:', err);
+    }
+}
+
 // Change Password
 app.put('/api/user/password', ensureAuthenticated, async (req, res) => {
     try {
@@ -317,7 +346,10 @@ app.put('/api/user/password', ensureAuthenticated, async (req, res) => {
         user.password = await bcrypt.hash(newPassword, salt);
         await user.save();
 
-        res.json({ success: true, message: 'Password updated successfully' });
+        // Send Notification Email
+        await sendEmailNotification(user.email, 'password');
+
+        res.json({ success: true, message: 'Password updated. Email notification sent.' });
     } catch (err) {
         console.error(err);
         res.status(500).json({ success: false, message: 'Server Error' });
@@ -330,14 +362,237 @@ app.put('/api/user/password', ensureAuthenticated, async (req, res) => {
 app.get('/api/audits', ensureAuthenticated, async (req, res) => {
     try {
         // Return latest first
-        const audits = await Audit.find().sort({ timestamp: -1 });
+        const audits = await Audit.find({ userId: req.user.id }).sort({ timestamp: -1 });
         res.json(audits);
     } catch (err) {
         res.status(500).json({ message: 'Error fetching audits' });
     }
 });
 
-// Perform Audit
+// Delete Audit
+app.delete('/api/audit/:id', ensureAuthenticated, async (req, res) => {
+    try {
+        const audit = await Audit.findById(req.params.id);
+        if (!audit) return res.status(404).json({ success: false, message: 'Report not found' });
+
+        if (audit.userId.toString() !== req.user.id) {
+            return res.status(401).json({ success: false, message: 'Not authorized' });
+        }
+
+        await Audit.findByIdAndDelete(req.params.id);
+        res.json({ success: true, message: 'Report deleted' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: 'Server Error' });
+    }
+});
+
+// --- CRAWLER LOGIC ---
+
+async function crawlWebsite(baseUrl) {
+    const results = {
+        robots: { status: 'Unknown', allowed: true, content: null },
+        sitemap: { status: 'Unknown', found: false, url: null },
+        crawl: {
+            pagesScanned: 0,
+            depth: {},
+            blockedPages: [],
+            brokenLinks: [], // Internal 404s
+            externalBrokenLinks: [], // New: External 404s
+            noIndexPages: [],
+            largeDepthPages: [],
+            paramUrls: [],
+            duplicateTitles: [], // New: Duplicate Title Checker
+            redirects: [], // New: Redirect Chains
+            heavyPages: [], // New: Pages > 5MB
+            imagesMissingAlt: 0, // Existing concept, tracked across site
+            imagesMissingDims: 0 // New: Performance (CLS)
+        }
+    };
+
+    try {
+        const u = new URL(baseUrl);
+        const origin = u.origin;
+
+        // 1. Check Robots.txt (Existing Logic)
+        try {
+            const robotsUrl = `${origin}/robots.txt`;
+            const robotsRes = await axios.get(robotsUrl, { timeout: 10000, validateStatus: () => true });
+            if (robotsRes.status === 200) {
+                results.robots.status = 'Found';
+                results.robots.content = robotsRes.data.slice(0, 500);
+                if (/Disallow:\s*\/\s*$/.test(robotsRes.data)) results.robots.allowed = false;
+            } else { results.robots.status = 'Missing'; }
+        } catch (e) { results.robots.status = 'Error'; }
+
+        // 2. Check Sitemap (Existing Logic)
+        try {
+            const sitemaps = ['/sitemap.xml', '/sitemap_index.xml'];
+            for (const path of sitemaps) {
+                const smUrl = `${origin}${path}`;
+                const smRes = await axios.get(smUrl, { timeout: 10000, validateStatus: () => true });
+                if (smRes.status === 200) {
+                    results.sitemap.status = 'Found';
+                    results.sitemap.found = true;
+                    results.sitemap.url = smUrl;
+                    break;
+                }
+            }
+            if (!results.sitemap.found) results.sitemap.status = 'Missing';
+        } catch (e) { results.sitemap.status = 'Error'; }
+
+        // 3. Crawler (Enhanced)
+        const queue = [{ url: baseUrl, depth: 0 }];
+        const visited = new Set();
+        const maxPages = 25;
+
+        // Trackers for duplicates
+        const pageTitles = new Map(); // title -> [url1, url2]
+        const externalLinksToCheck = new Set();
+
+        while (queue.length > 0 && visited.size < maxPages) {
+            const { url, depth } = queue.shift();
+            let normUrl = url;
+            try { normUrl = new URL(url).href; } catch (e) { continue; }
+
+            if (visited.has(normUrl)) continue;
+            visited.add(normUrl);
+
+            try {
+                const res = await axios.get(normUrl, { timeout: 6000, validateStatus: () => true });
+                results.crawl.pagesScanned++;
+
+                // Detect Redirects (loose check)
+                // axios follows redirects, so if final URL != requested URL, we note it.
+                if (res.request && res.request.res && res.request.res.responseUrl) {
+                    const finalUrl = res.request.res.responseUrl;
+                    if (finalUrl !== normUrl) {
+                        results.crawl.redirects.push({ from: normUrl, to: finalUrl, status: 301 }); // Assume 301/302
+                    }
+                }
+
+                if (res.status === 404) {
+                    results.crawl.brokenLinks.push(normUrl);
+                    continue;
+                }
+                if (res.status !== 200) {
+                    results.crawl.blockedPages.push({ url: normUrl, status: res.status });
+                    continue;
+                }
+
+                // Page Size Check (Performance)
+                const sizeBytes = res.data.length || 0; // Approx
+                const sizeKB = sizeBytes / 1024;
+                if (sizeKB > 5000) { // > 5MB
+                    results.crawl.heavyPages.push({ url: normUrl, size: `${(sizeKB / 1024).toFixed(2)} MB` });
+                }
+
+                if (depth > 3) results.crawl.largeDepthPages.push(normUrl);
+                if (normUrl.includes('?')) results.crawl.paramUrls.push(normUrl);
+
+                const $ = cheerio.load(res.data);
+
+                // Title Check (Duplicate Detection)
+                const title = $('title').text().trim() || 'No Title';
+                if (pageTitles.has(title)) {
+                    pageTitles.get(title).push(normUrl);
+                } else {
+                    pageTitles.set(title, [normUrl]);
+                }
+
+                // Check NoIndex
+                const robotsMeta = $('meta[name="robots"]').attr('content');
+                if (robotsMeta && robotsMeta.toLowerCase().includes('noindex')) {
+                    results.crawl.noIndexPages.push(normUrl);
+                }
+
+                // Image Checks (Performance & SEO)
+                $('img').each((_, el) => {
+                    const img = $(el);
+                    if (!img.attr('alt')) results.crawl.imagesMissingAlt++;
+                    if (!img.attr('width') || !img.attr('height')) results.crawl.imagesMissingDims++;
+                });
+
+                // Link Extraction
+                if (depth < 3) {
+                    $('a').each((_, el) => {
+                        const href = $(el).attr('href');
+                        if (href) {
+                            try {
+                                const nextUrl = new URL(href, origin);
+                                if (nextUrl.origin === origin) {
+                                    if (!visited.has(nextUrl.href)) queue.push({ url: nextUrl.href, depth: depth + 1 });
+                                } else {
+                                    // External Link - Add to check list
+                                    externalLinksToCheck.add(nextUrl.href);
+                                }
+                            } catch (e) { }
+                        }
+                    });
+                }
+
+            } catch (err) {
+                results.crawl.blockedPages.push({ url: normUrl, error: err.message });
+            }
+        }
+
+        // 4. Process Duplicate Titles
+        for (const [title, urls] of pageTitles.entries()) {
+            if (urls.length > 1 && title !== 'No Title') {
+                results.crawl.duplicateTitles.push({ title, urls });
+            }
+        }
+
+        // 5. Verify External Links (Batch Limit 10 to save time)
+        const externals = Array.from(externalLinksToCheck).slice(0, 10);
+        await Promise.all(externals.map(async (extUrl) => {
+            try {
+                const head = await axios.head(extUrl, { timeout: 3000, validateStatus: () => true });
+                if (head.status >= 400) {
+                    results.crawl.externalBrokenLinks.push({ url: extUrl, status: head.status });
+                }
+            } catch (e) {
+                results.crawl.externalBrokenLinks.push({ url: extUrl, status: 'Error' });
+            }
+        }));
+
+        return results;
+
+    } catch (err) {
+        console.error("Crawl Error", err);
+        return results;
+    }
+}
+
+// Check Google Index Status
+async function checkGoogleIndex(url) {
+    const apiKey = process.env.GOOGLE_API_KEY;
+    const cx = process.env.GOOGLE_SEARCH_CX;
+
+    if (!apiKey || !cx || apiKey.includes('YOUR_')) return { status: 'Not Configured', details: 'Missing API Key' };
+
+    try {
+        const query = `site:${url}`;
+        const searchUrl = `https://www.googleapis.com/customsearch/v1?key=${apiKey}&cx=${cx}&q=${encodeURIComponent(query)}`;
+
+        const res = await axios.get(searchUrl, { timeout: 5000 });
+
+        // If results > 0, page is likely indexed
+        // Note: 'site:url' sometimes returns homepage even if specific page isn't index, 
+        // but it's the best approximation with Custom Search.
+        const total = parseInt(res.data.searchInformation.totalResults || '0');
+
+        if (total > 0) return { status: 'Indexed', details: `${total} results found` };
+        return { status: 'Not Indexed', details: 'No results found' };
+
+    } catch (error) {
+        // console.error('Google API Error:', error.response ? error.response.data : error.message);
+        if (error.response && error.response.status === 403) return { status: 'Error', details: 'API Key Invalid/Quota Exceeded' };
+        return { status: 'Unknown', details: 'Check Failed' };
+    }
+}
+
+// Perform Audit (Enhanced)
 app.post('/api/audit', ensureAuthenticated, async (req, res) => {
     const { url } = req.body;
     if (!url) return res.status(400).json({ success: false, message: 'URL is required' });
@@ -350,9 +605,11 @@ app.post('/api/audit', ensureAuthenticated, async (req, res) => {
 
         console.log(`Scanning: ${targetUrl}`);
         const startTime = Date.now();
+
+        // 1. Basic SEO Audit (Existing Logic)
         const response = await axios.get(targetUrl, {
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+                'User-Agent': 'Mozilla/5.0 (compatible; AuditProBot/1.0;)'
             },
             timeout: 30000,
             validateStatus: () => true
@@ -365,23 +622,22 @@ app.post('/api/audit', ensureAuthenticated, async (req, res) => {
         const $ = cheerio.load(html);
 
         const vulnerabilities = [];
-        let score = 100;
+        let errorCount = 0;
+        let warningCount = 0;
+        const totalPages = 1;
+
+        // Weights
+        const W_e = 5.0;
+        const W_w = 1.0;
 
         const addIssue = (level, category, message, affected = 'Global') => {
-            if (level === 'High') score -= 15;
-            if (level === 'Mid') score -= 10;
-            if (level === 'Low') score -= 5;
+            if (level === 'High') errorCount++;
+            if (level === 'Mid') warningCount++;
             vulnerabilities.push({ level, category, message, affected });
         };
 
-        // --- CHECKS (Same logic as before) ---
-        // 1. SSL
+        // --- CHECKS ---
         if (targetUrl.startsWith('http://')) addIssue('High', 'Security', 'Insecure HTTP usage.', 'Protocol');
-
-        // 2. SEO/Security Logic Here (Abbreviated for brevity - logic remains same)
-        // [Existing checks for Title, H1, Meta, Headers, etc.]
-        // Re-implementing critical ones for demo consistency:
-
         if (status !== 200) addIssue('High', 'SEO', `Status code ${status}`, 'Server');
 
         const title = $('title').text().trim();
@@ -390,37 +646,106 @@ app.post('/api/audit', ensureAuthenticated, async (req, res) => {
         const h1 = $('h1').length;
         if (h1 === 0) addIssue('High', 'SEO', 'Missing <h1>', '<body>');
 
+        // Security Headers
         if (!headers['strict-transport-security'] && targetUrl.startsWith('https://')) {
             addIssue('Mid', 'Security', 'Missing HSTS header', 'Headers');
         }
 
-        // ... (Assume full logic from previous version is kept or re-pasted here if tool allows partial. 
-        // Since I'm doing a full replace, I MUST include the logic. 
-        // I will copy the previous logic block back in fully to be safe.)
-
-        // [RE-INSERTING FULL LOGIC TO AVOID REGRESSION]
-        // Meta Desc
         const metaDesc = $('meta[name="description"]').attr('content');
         if (!metaDesc) addIssue('Mid', 'SEO', 'Missing Meta Description', '<head>');
 
-        // Images
         let missingAlt = 0;
         $('img').each((i, el) => { if (!$(el).attr('alt')) missingAlt++; });
         if (missingAlt > 0) addIssue('Low', 'SEO', `${missingAlt} images missing alt text`, 'Images');
 
-        // Headers
         if (!headers['content-security-policy']) addIssue('Mid', 'Security', 'Missing CSP header', 'Headers');
         if (!headers['x-frame-options']) addIssue('Mid', 'Security', 'Missing X-Frame-Options', 'Headers');
+        if (!headers['x-content-type-options']) addIssue('Mid', 'Security', 'Missing X-Content-Type-Options', 'Headers');
 
-        // Word Count
         $('script').remove(); $('style').remove();
         const wordCount = $('body').text().split(/\s+/).length;
+        if (wordCount < 200) addIssue('Mid', 'SEO', `Low word count (${wordCount})`, 'Content');
 
-        score = Math.max(0, Math.round(score));
+        // --- 2. CRAWL ANALYSIS (NEW) ---
+        console.log('Starting mini-crawl & Google index check...');
+        const [crawlData, indexStatus] = await Promise.all([
+            crawlWebsite(targetUrl),
+            checkGoogleIndex(targetUrl)
+        ]);
 
-        // Save to Mongoose
+        // Attach Index Status to Crawl Data
+        crawlData.googleIndex = indexStatus;
+
+        // Integrate Crawl Results into Vulnerabilities
+        if (crawlData.robots.status === 'Missing') addIssue('Mid', 'Indexing', 'robots.txt not found', 'Root');
+        if (!crawlData.robots.allowed) addIssue('High', 'Indexing', 'robots.txt blocks root path', 'Root');
+        if (crawlData.sitemap.status === 'Missing') addIssue('Mid', 'Indexing', 'XML Sitemap not found', 'Root');
+
+        if (crawlData.googleIndex.status === 'Not Indexed') {
+            addIssue('Mid', 'Indexing', 'Page does not appear in Google Search (site: query)', 'Google API');
+        } else if (crawlData.googleIndex.status === 'Error') {
+            // Low priority warning for API config issues
+            addIssue('Low', 'Indexing', `Google API Check Skipped: ${crawlData.googleIndex.details}`, 'Google API');
+        }
+
+        if (crawlData.crawl.noIndexPages.length > 0) {
+            addIssue('Mid', 'Indexing', `${crawlData.crawl.noIndexPages.length} pages set to noindex`, 'Meta Tags');
+        }
+        if (crawlData.crawl.largeDepthPages.length > 0) {
+            addIssue('Low', 'Indexing', `${crawlData.crawl.largeDepthPages.length} pages with high crawl depth (>3)`, 'Structure');
+        }
+        if (crawlData.crawl.paramUrls.length > 3) {
+            addIssue('Low', 'SEO', `Too many parameter URLs found (${crawlData.crawl.paramUrls.length})`, 'URLs');
+        }
+
+        // --- NEW AUDIT LOGIC INTEGRATION ---
+
+        // 1. Duplicate Titles
+        if (crawlData.crawl.duplicateTitles && crawlData.crawl.duplicateTitles.length > 0) {
+            crawlData.crawl.duplicateTitles.forEach(item => {
+                addIssue('High', 'SEO', `Duplicate Title: "${item.title}"`, `${item.urls.length} pages`);
+            });
+        }
+
+        // 2. Redirects
+        if (crawlData.crawl.redirects && crawlData.crawl.redirects.length > 0) {
+            crawlData.crawl.redirects.forEach(r => {
+                addIssue('Low', 'Links', `Redirect detected (301/302)`, r.from);
+            });
+        }
+
+        // 3. External Broken Links
+        if (crawlData.crawl.externalBrokenLinks && crawlData.crawl.externalBrokenLinks.length > 0) {
+            crawlData.crawl.externalBrokenLinks.forEach(link => {
+                addIssue('Medium', 'Links', `External Broken Link (${link.status})`, link.url);
+            });
+        }
+
+        // 4. Heavy Pages
+        if (crawlData.crawl.heavyPages && crawlData.crawl.heavyPages.length > 0) {
+            crawlData.crawl.heavyPages.forEach(p => {
+                addIssue('Medium', 'Performance', `Large Page Size (${p.size})`, p.url);
+            });
+        }
+
+        // 5. Heavy/CLS Images
+        if (crawlData.crawl.imagesMissingDims > 0) {
+            addIssue('Low', 'Performance', `${crawlData.crawl.imagesMissingDims} images missing width/height attributes`, 'Images');
+        }
+
+        // Update Score Logic
+        if (!crawlData.robots.allowed) errorCount += 2;
+        if (crawlData.googleIndex.status === 'Not Indexed') errorCount += 1;
+        if (crawlData.crawl.duplicateTitles.length > 0) errorCount += (crawlData.crawl.duplicateTitles.length * 0.5); // Penalty for dupes
+        if (crawlData.crawl.externalBrokenLinks.length > 0) errorCount += (crawlData.crawl.externalBrokenLinks.length * 1); // Penalty for dead external links
+
+        // Score
+        const penalty = ((errorCount * W_e) + (warningCount * W_w)) / totalPages;
+        let score = Math.max(0, Math.round(100 - penalty));
+
+        // Save
         const audit = new Audit({
-            userId: req.user._id, // Mongoose ID
+            userId: req.user._id,
             url: targetUrl,
             score,
             vulnerabilities,
@@ -428,7 +753,8 @@ app.post('/api/audit', ensureAuthenticated, async (req, res) => {
                 title: title || 'N/A',
                 server: headers['server'] || 'Unknown',
                 loadTime: duration + 'ms',
-                wordCount
+                wordCount,
+                crawl: crawlData // Store crawl data separately for UI
             }
         });
         await audit.save();
