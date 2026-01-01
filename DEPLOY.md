@@ -78,3 +78,24 @@ Since Vercel cannot run a local MongoDB, you must use a cloud provider.
 
 -   **500 Errors**: Check Vercel **Logs** tab. It often indicates a database connection failure (check IP whitelist in Atlas) or missing Environment Variables.
 -   **Login Fails**: Ensure `GOOGLE_CALLBACK_URL` matches exactly in both Vercel Envs and Google Cloud Console.
+
+---
+
+## Updating the Deployment
+
+To publish new changes (like the responsive design updates):
+
+### Option 1: Git (Recommended)
+1.  Save your changes.
+2.  Commit and push to GitHub:
+    ```bash
+    git add .
+    git commit -m "Update responsive design"
+    git push origin main
+    ```
+3.  Vercel detects the push and **automatically redeploys** within minutes.
+
+### Option 2: Vercel CLI (Manual)
+If you installed the Vercel CLI:
+1.  Run: `vercel --prod`
+2.  Wait for the build to finish.

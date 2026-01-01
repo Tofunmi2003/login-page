@@ -15,8 +15,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultsArea = document.getElementById('results-area');
 
     // Sidebar Toggle
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    let mobileMenuBtn = document.getElementById('mobile-menu-btn');
     const sidebar = document.querySelector('.sidebar');
+    const mainHeader = document.querySelector('.main-content header'); // Find header to inject btn if missing
+
+    // Check if button exists, if not create it (common in refactors)
+    if (!mobileMenuBtn && mainHeader) {
+        mobileMenuBtn = document.createElement('i');
+        mobileMenuBtn.id = 'mobile-menu-btn';
+        mobileMenuBtn.className = 'ri-menu-line';
+        mobileMenuBtn.style.fontSize = '1.5rem';
+        mobileMenuBtn.style.cursor = 'pointer';
+        mobileMenuBtn.style.marginRight = '15px';
+        mobileMenuBtn.style.display = 'none'; // Hidden by default (CSS handles block on mobile)
+
+        // Insert at start of header
+        mainHeader.insertBefore(mobileMenuBtn, mainHeader.firstChild);
+    }
 
     if (mobileMenuBtn) {
         mobileMenuBtn.addEventListener('click', () => {
